@@ -1,0 +1,349 @@
+/* ---------- PDF view ---------- */
+
+.pdfh-view {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.pdfh-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex: 0 0 auto;
+}
+
+.pdfh-spacer {
+  flex: 1;
+}
+
+.pdfh-zoom-label,
+.pdfh-page-label {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  min-width: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pdfh-scroller {
+  flex: 1 1 auto;
+  overflow: auto;
+  position: relative;
+  background: var(--background-secondary);
+}
+
+.pdfh-pages {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px 48px;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.pdfh-page {
+  position: relative;
+  flex: 0 0 auto;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.pdfh-canvas-host,
+.pdfh-hl-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.pdfh-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pdfh-loading {
+  padding: 48px;
+  color: var(--text-muted);
+}
+
+/* Highlights sit between the page image and the selectable text. */
+.pdfh-hl-layer {
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.pdfh-hl {
+  position: absolute;
+  border-radius: 2px;
+  opacity: var(--pdfh-opacity, 0.55);
+}
+
+.pdfh-hl.pdfh-flash {
+  animation: pdfh-flash 1.6s ease-out;
+}
+
+@keyframes pdfh-flash {
+  0%,
+  35% {
+    opacity: 1;
+    outline: 2px solid var(--interactive-accent);
+  }
+  100% {
+    opacity: var(--pdfh-opacity, 0.55);
+    outline: 2px solid transparent;
+  }
+}
+
+.pdfh-note-marker {
+  position: absolute;
+  right: -24px;
+  width: 18px;
+  height: 18px;
+  pointer-events: auto;
+  cursor: pointer;
+  mix-blend-mode: normal;
+  filter: saturate(1.6) brightness(0.8);
+}
+
+.pdfh-note-marker svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- text layer (fallback styles; works with old and new pdf.js) ---------- */
+
+.pdfh-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  opacity: 1;
+  z-index: 2;
+  transform-origin: 0 0;
+  forced-color-adjust: none;
+  /* Obsidian sets user-select: none on its UI; the PDF text must stay selectable. */
+  -webkit-user-select: text;
+  user-select: text;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.pdfh-text-layer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
+  transform-origin: 0% 0%;
+}
+
+.pdfh-text-layer > :not(.markedContent),
+.pdfh-text-layer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.pdfh-text-layer .markedContent {
+  display: contents;
+}
+
+.pdfh-text-layer ::selection {
+  background: rgba(0, 110, 255, 0.28);
+  color: transparent;
+}
+
+.pdfh-text-layer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
+/* ---------- popover ---------- */
+
+.pdfh-popover {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-s);
+}
+
+.pdfh-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button.pdfh-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+button.pdfh-swatch:hover {
+  transform: scale(1.12);
+}
+
+button.pdfh-swatch.is-active {
+  border-color: var(--text-normal);
+}
+
+.pdfh-mini {
+  margin-left: 2px;
+}
+
+.pdfh-note-input {
+  width: 280px;
+  min-height: 70px;
+  resize: vertical;
+  font-size: var(--font-ui-small);
+}
+
+.pdfh-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.pdfh-actions button {
+  font-size: var(--font-ui-smaller);
+}
+
+/* ---------- side panel ---------- */
+
+.pdfh-list-view {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdfh-list-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.pdfh-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pdfh-list-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdfh-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+button.pdfh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+button.pdfh-chip.is-active {
+  background: var(--background-modifier-hover);
+  border-color: var(--text-muted);
+}
+
+.pdfh-chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.pdfh-search {
+  width: 100%;
+}
+
+.pdfh-list {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 12px 24px;
+}
+
+.pdfh-group-title {
+  margin: 14px 0 6px;
+  font-size: var(--font-ui-smaller);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.pdfh-item {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-left: 4px solid var(--pdfh-color);
+  border-radius: 4px;
+  background: var(--background-primary-alt);
+  cursor: pointer;
+}
+
+.pdfh-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.pdfh-item-text {
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+}
+
+.pdfh-item-note {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--background-modifier-border);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+.pdfh-empty {
+  padding: 16px 0;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
