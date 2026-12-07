@@ -33,3 +33,7 @@ Page numbers use the PDF's printed page labels (e.g. "xiv", "212") when it has t
 
 - Highlights are stored in the plugin's `data.json` and not written into the PDF. They follow the PDF if you rename or move it inside Obsidian.
 - Desktop only for now.
+
+## Bugs & feedback
+
+Found a bug or have an idea? [Open an issue](../../issues/new/choose) and pick **Bug report** or **Feature request**. You can also get there from inside Obsidian: **Settings → PDF Highlighter → Feedback**, or run the command *PDF Highlighter: Report a bug*. Bug reports opened from Obsidian come with your plugin and Obsidian versions already filled in.

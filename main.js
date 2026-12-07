@@ -128,6 +128,11 @@ var PdfHighlighterPlugin = class extends import_obsidian.Plugin {
         return true;
       }
     });
+    this.addCommand({
+      id: "report-bug",
+      name: "Report a bug",
+      callback: () => openIssue(this, "bug_report.yml")
+    });
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof import_obsidian.TFile) || file.extension !== "pdf") return;
@@ -1044,5 +1049,17 @@ var PdfHighlighterSettingTab = class extends import_obsidian.PluginSettingTab {
         })
       );
     }
+    new import_obsidian.Setting(containerEl).setName("Feedback").setHeading();
+    new import_obsidian.Setting(containerEl).setName("Report a bug").setDesc("Something not working? Open a bug report on GitHub. Your plugin and Obsidian versions are filled in for you.").addButton((b) => b.setButtonText("Report a bug").onClick(() => openIssue(this.plugin, "bug_report.yml")));
+    new import_obsidian.Setting(containerEl).setName("Request a feature").setDesc("Have an idea that would make the plugin better? Suggest it on GitHub.").addButton((b) => b.setButtonText("Suggest a feature").onClick(() => openIssue(this.plugin, "feature_request.yml")));
   }
 };
+var ISSUES_URL = "https://github.com/TheOnePolishProgrammer/pdf-highlighter/issues/new";
+function openIssue(plugin, template) {
+  const params = new URLSearchParams({ template });
+  if (template === "bug_report.yml") {
+    params.set("plugin-version", plugin.manifest.version);
+    params.set("obsidian-version", import_obsidian.apiVersion);
+  }
+  window.open(`${ISSUES_URL}?${params.toString()}`);
+}
