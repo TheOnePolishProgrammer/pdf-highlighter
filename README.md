@@ -16,6 +16,8 @@ OpenStax-style highlighting for PDFs in your vault: select text, pick a color, a
 
 - **Highlight:** open any PDF and select text. A color bar appears; click a color. The sticky-note button highlights the text and opens a note box, and the copy button copies the text without highlighting it.
 - **Edit:** click an existing highlight to change its color, write or edit a note (Ctrl/Cmd+Enter saves), copy it as a quote, or delete it. Highlights with notes show a note icon in the page margin.
+- **Go to a page:** type in the page box in the toolbar and press Enter. It takes the book's printed page (e.g. "212" or "xiv") or a plain page number.
+- **Table of contents:** the contents button at the left of the toolbar opens the PDF's chapters and sections. Click one to jump there; the arrows show subsections.
 - **Review:** use the ribbon highlighter icon or the list button in the toolbar to open the side panel. Filter by color, search text and notes, and click any item to jump to it. Right-click an item to copy it as a quote or delete it.
 - **Copy quote:** copies a block quote with the page number, a `[[link]]` to the PDF, and a ↗ link that reopens the PDF at that exact highlight. This is handy for pasting evidence into a paper.
 - **Export:** the toolbar export button, or the command *Export highlights of current PDF to a note*, writes `<PDF name> – Highlights.md`, grouped by page. Re-exporting replaces that note, so write your own commentary in a separate note.

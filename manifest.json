@@ -1,7 +1,7 @@
 {
   "id": "pdf-highlighter",
   "name": "PDF Highlighter",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.4.0",
   "description": "Highlight PDFs in color, attach notes, and review everything in a Highlights & Notes panel, in the style of OpenStax's highlighter.",
   "author": "TheOnePolishProgrammer",

@@ -347,6 +347,10 @@ var PdfHighlighterView = class extends import_obsidian.FileView {
     this.downAt = null;
     this.popover = null;
     this.scrollRaf = 0;
+    this.outlineOpen = false;
+    this.outlineBuiltFor = null;
+    /* ---------- page box (type a page number or a printed label like "xiv") ---------- */
+    this.currentPage = 0;
     this.plugin = plugin;
     this.navigation = true;
     this.buildUi();
@@ -384,6 +388,7 @@ var PdfHighlighterView = class extends import_obsidian.FileView {
       b.onclick = fn;
       return b;
     };
+    this.tocBtn = btn("list-tree", "Table of contents", () => void this.toggleOutline());
     btn("zoom-out", "Zoom out", () => this.zoomBy(1 / 1.15));
     this.zoomLabel = tb.createSpan({ cls: "pdfh-zoom-label", text: "100%" });
     btn("zoom-in", "Zoom in", () => this.zoomBy(1.15));
@@ -392,13 +397,21 @@ var PdfHighlighterView = class extends import_obsidian.FileView {
       this.relayout();
     });
     tb.createDiv("pdfh-spacer");
-    this.pageLabel = tb.createSpan({ cls: "pdfh-page-label" });
+    this.buildPageBox(tb);
     tb.createDiv("pdfh-spacer");
     btn("list", "Highlights & notes", () => this.plugin.activateListView());
     btn("file-output", "Export highlights to note", () => {
       if (this.file) void this.plugin.exportHighlights(this.file.path);
     });
-    this.scroller = root.createDiv("pdfh-scroller");
+    const body = root.createDiv("pdfh-body");
+    this.outlineEl = body.createDiv("pdfh-outline");
+    const oh = this.outlineEl.createDiv("pdfh-outline-head");
+    oh.createSpan({ cls: "pdfh-outline-heading", text: "Contents" });
+    const close = oh.createEl("button", { cls: ["clickable-icon", "pdfh-btn"], attr: { "aria-label": "Close table of contents" } });
+    (0, import_obsidian.setIcon)(close, "x");
+    close.onclick = () => void this.toggleOutline(false);
+    this.outlineList = this.outlineEl.createDiv("pdfh-outline-list");
+    this.scroller = body.createDiv("pdfh-scroller");
     this.pagesEl = this.scroller.createDiv("pdfh-pages");
     this.registerDomEvent(this.scroller, "mousedown", (e) => {
       this.downAt = { x: e.clientX, y: e.clientY };
@@ -452,6 +465,7 @@ var PdfHighlighterView = class extends import_obsidian.FileView {
       this.renderAllHighlights();
       this.setupObserver();
       this.onScroll();
+      if (this.outlineOpen) void this.buildOutline();
       if (this.pendingJump) {
         const id = this.pendingJump;
         this.pendingJump = null;
@@ -480,6 +494,9 @@ var PdfHighlighterView = class extends import_obsidian.FileView {
     this.observer = null;
     this.visible.clear();
     for (const s of this.slots) s.renderTask?.cancel?.();
+    this.outlineBuiltFor = null;
+    this.outlineList?.empty();
+    this.currentPage = 0;
     if (this.doc) {
       void this.doc.destroy();
       this.doc = null;
@@ -687,15 +704,158 @@ var PdfHighlighterView = class extends import_obsidian.FileView {
     if (this.scrollRaf) return;
     this.scrollRaf = requestAnimationFrame(() => {
       this.scrollRaf = 0;
-      const s = this.currentSlot();
-      if (!s || !this.doc) {
-        this.pageLabel.setText("");
-        return;
-      }
-      const label = this.pageLabels?.[s.num - 1];
-      const extra = label && label !== String(s.num) ? ` (${label})` : "";
-      this.pageLabel.setText(`Page ${s.num}${extra} of ${this.doc.numPages}`);
+      this.paintPageBox();
     });
+  }
+  buildPageBox(tb) {
+    const box = tb.createDiv("pdfh-page-box");
+    box.createSpan({ cls: "pdfh-page-word", text: "Page" });
+    this.pageInput = box.createEl("input", {
+      cls: "pdfh-page-input",
+      attr: { type: "text", "aria-label": "Go to page (number or printed page label)", spellcheck: "false" }
+    });
+    this.pageTotal = box.createSpan("pdfh-page-total");
+    this.pageInput.addEventListener("focus", () => this.pageInput.select());
+    this.pageInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (this.goToPageInput(this.pageInput.value)) this.pageInput.blur();
+        else {
+          this.pageInput.addClass("is-invalid");
+          window.setTimeout(() => this.pageInput.removeClass("is-invalid"), 700);
+          this.pageInput.select();
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        this.pageInput.blur();
+      }
+    });
+    this.pageInput.addEventListener("blur", () => this.paintPageBox(true));
+  }
+  paintPageBox(force = false) {
+    if (!this.pageInput) return;
+    const s = this.doc ? this.currentSlot() : null;
+    if (!s || !this.doc) {
+      this.pageInput.value = "";
+      this.pageTotal.setText("");
+      this.currentPage = 0;
+      return;
+    }
+    if (!force && s.num === this.currentPage) return;
+    this.currentPage = s.num;
+    const label = this.pageLabels?.[s.num - 1];
+    const hasLabel = !!label && label !== String(s.num);
+    if (document.activeElement !== this.pageInput) this.pageInput.value = hasLabel ? label : String(s.num);
+    this.pageTotal.setText(hasLabel ? `(${s.num} of ${this.doc.numPages})` : `of ${this.doc.numPages}`);
+  }
+  /** A printed page label wins (so "212" finds the book's page 212); otherwise a plain page number. */
+  goToPageInput(raw) {
+    const v = raw.trim();
+    if (!v || !this.doc) return false;
+    let n = -1;
+    if (this.pageLabels) {
+      const i = this.pageLabels.findIndex((l) => !!l && l.toLowerCase() === v.toLowerCase());
+      if (i >= 0) n = i + 1;
+    }
+    if (n < 0 && /^\d+$/.test(v)) n = parseInt(v, 10);
+    if (n < 1 || n > this.slots.length) return false;
+    this.scrollToPage(n, 0);
+    return true;
+  }
+  /** frac: how far down the page (0 = top, 1 = bottom). */
+  scrollToPage(n, frac) {
+    const s = this.slots[n - 1];
+    if (!s) return;
+    this.scroller.scrollTop = Math.max(0, this.topOf(s.el) + frac * s.el.offsetHeight - 8);
+    this.onScroll();
+  }
+  /* ---------- table of contents (the PDF's outline / bookmarks) ---------- */
+  async toggleOutline(force) {
+    this.outlineOpen = force ?? !this.outlineOpen;
+    this.outlineEl.toggleClass("is-open", this.outlineOpen);
+    this.tocBtn.toggleClass("is-active", this.outlineOpen);
+    if (this.outlineOpen) await this.buildOutline();
+  }
+  async buildOutline() {
+    const doc = this.doc;
+    if (!doc || this.outlineBuiltFor === doc) return;
+    this.outlineBuiltFor = doc;
+    const list = this.outlineList;
+    list.empty();
+    let items = null;
+    try {
+      items = await doc.getOutline();
+    } catch (e) {
+      items = null;
+    }
+    if (doc !== this.doc) return;
+    list.empty();
+    if (!items || !items.length) {
+      list.createDiv({ cls: "pdfh-outline-empty", text: "This PDF has no table of contents. Use the page box above to jump to a page." });
+      return;
+    }
+    this.addOutlineItems(list, items, 0);
+  }
+  addOutlineItems(parent, items, depth) {
+    for (const it of items) {
+      const row = parent.createDiv("pdfh-outline-item");
+      const line = row.createDiv("pdfh-outline-line");
+      line.style.setProperty("--pdfh-depth", String(depth));
+      const twisty = line.createSpan("pdfh-outline-twisty");
+      line.createSpan({ cls: "pdfh-outline-title", text: String(it.title || "").trim() || "(untitled)" });
+      const kids = it.items && it.items.length ? it.items : null;
+      let childEl = null;
+      const setOpen = (open) => {
+        if (!kids) return;
+        if (open && !childEl) {
+          childEl = row.createDiv("pdfh-outline-children");
+          this.addOutlineItems(childEl, kids, depth + 1);
+        }
+        row.toggleClass("is-open", open);
+      };
+      if (kids) {
+        (0, import_obsidian.setIcon)(twisty, "chevron-right");
+        twisty.setAttr("aria-label", "Show or hide subsections");
+        twisty.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setOpen(!row.hasClass("is-open"));
+        });
+      }
+      line.addEventListener("click", () => {
+        this.outlineList.querySelectorAll(".pdfh-outline-line.is-current").forEach((el) => el.removeClass("is-current"));
+        line.addClass("is-current");
+        if (it.dest) void this.goToDest(it.dest);
+        else if (it.url) window.open(it.url);
+        else if (kids) setOpen(!row.hasClass("is-open"));
+      });
+    }
+  }
+  /** Scrolls to a pdf.js destination: a named destination or an explicit [pageRef, {name}, …] array. */
+  async goToDest(dest) {
+    const doc = this.doc;
+    if (!doc || !dest) return;
+    try {
+      const explicit = typeof dest === "string" ? await doc.getDestination(dest) : dest;
+      if (!Array.isArray(explicit) || !explicit.length) return;
+      const ref = explicit[0];
+      const index = typeof ref === "number" ? ref : await doc.getPageIndex(ref);
+      if (doc !== this.doc || !this.slots[index]) return;
+      const kind = explicit[1]?.name;
+      let top = null;
+      if (kind === "XYZ") top = explicit[3];
+      else if (kind === "FitH" || kind === "FitBH") top = explicit[2];
+      else if (kind === "FitR") top = explicit[5];
+      let frac = 0;
+      if (typeof top === "number") {
+        const page = await doc.getPage(index + 1);
+        const vp = page.getViewport({ scale: 1 });
+        const pt = vp.convertToViewportPoint(0, top);
+        frac = clamp(pt[1] / vp.height, 0, 1);
+      }
+      this.scrollToPage(index + 1, frac);
+    } catch (e) {
+      console.error("PDF Highlighter: could not follow table of contents link", e);
+    }
   }
   /* ---------- selection & clicks ---------- */
   onMouseUp(e) {

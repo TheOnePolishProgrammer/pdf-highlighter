@@ -30,8 +30,133 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pdfh-toolbar .pdfh-btn.is-active {
+  color: var(--interactive-accent);
+  background: var(--background-modifier-hover);
+}
+
+/* page box: type a page number or a printed label */
+.pdfh-page-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pdfh-page-box input.pdfh-page-input {
+  width: 4.5em;
+  height: 24px;
+  padding: 0 6px;
+  text-align: center;
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.pdfh-page-box input.pdfh-page-input.is-invalid {
+  border-color: var(--text-error);
+  box-shadow: 0 0 0 1px var(--text-error);
+}
+
+/* body: optional contents panel + pages */
+.pdfh-body {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+}
+
+.pdfh-outline {
+  display: none;
+  flex: 0 0 260px;
+  max-width: 45%;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+}
+
+.pdfh-outline.is-open {
+  display: flex;
+}
+
+.pdfh-outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.pdfh-outline-heading {
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pdfh-outline-list {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 4px 0 12px;
+}
+
+.pdfh-outline-empty {
+  padding: 12px;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.pdfh-outline-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 3px 8px 3px calc(4px + var(--pdfh-depth, 0) * 14px);
+  font-size: var(--font-ui-small);
+  line-height: 1.35;
+  cursor: pointer;
+  border-radius: var(--radius-s, 4px);
+  margin: 0 4px;
+}
+
+.pdfh-outline-line:hover {
+  background: var(--background-modifier-hover);
+}
+
+.pdfh-outline-line.is-current {
+  background: var(--background-modifier-active-hover, var(--background-modifier-hover));
+  color: var(--text-accent);
+}
+
+.pdfh-outline-twisty {
+  flex: 0 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.35em;
+  color: var(--text-faint);
+}
+
+.pdfh-outline-twisty svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.1s;
+}
+
+.pdfh-outline-item.is-open > .pdfh-outline-line .pdfh-outline-twisty svg {
+  transform: rotate(90deg);
+}
+
+.pdfh-outline-children {
+  display: none;
+}
+
+.pdfh-outline-item.is-open > .pdfh-outline-children {
+  display: block;
+}
+
 .pdfh-scroller {
   flex: 1 1 auto;
+  min-width: 0;
   overflow: auto;
   position: relative;
   background: var(--background-secondary);
