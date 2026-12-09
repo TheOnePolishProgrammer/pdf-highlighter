@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an idea or improvement for PDF Highlighter.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like?
+      description: Describe the feature, and the problem or workflow it would help with.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything else?
+      description: Workarounds you use today, other tools that do this well, mockups, etc.
